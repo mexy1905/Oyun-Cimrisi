@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GalaGame - Sınırsız Oyun Kataloğu</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+    <!-- FontAwesome İkonları -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .bg-cimbom-dark { background-color: #0c0c0e; }
+        .bg-cimbom-card { background-color: #16161a; }
+        .text-gala-red { color: #a90429; }
+        .bg-gala-red { background-color: #a90429; }
+        .text-gala-yellow { color: #fdb913; }
+        .bg-gala-yellow { background-color: #fdb913; }
+        .border-gala { border-color: #fdb913; }
+    </style>
+</head>
+<body class="bg-cimbom-dark text-gray-100 min-h-screen font-sans">
+
+    <!-- Navbar -->
+    <nav class="bg-cimbom-card border-b-2 border-gala-red p-4 sticky top-0 z-50 shadow-lg">
+        <div class="container mx-auto flex justify-between items-center">
+            <div class="flex items-center space-x-2 cursor-pointer" onclick="resetAndLoadDeals()">
+                <i class="fa-solid fa-gamepad text-gala-yellow text-3xl"></i>
+                <span class="text-2xl font-black tracking-wider"><span class="text-gala-yellow">GALA</span><span class="text-gala-red">GAME</span></span>
+            </div>
+            <div class="flex space-x-6 font-bold">
+                <button id="btn-deals" onclick="switchTab('deals')" class="text-gala-yellow border-b-2 border-gala-yellow pb-1 transition"><i class="fa-solid fa-fire mr-1"></i> Tüm Fırsatlar</button>
+                <button id="btn-search" onclick="switchTab('search')" class="text-gray-400 hover:text-white transition"><i class="fa-solid fa-magnifying-glass mr-1"></i> Detaylı Arama</button>
+            </div>
+            <div class="bg-cimbom-dark px-3 py-1.5 rounded-full border border-gray-700 text-sm">
+                <i class="fa-solid fa-dollar-sign text-gala-yellow"></i> 1 USD = <span id="usd-rate" class="font-bold text-gala-yellow">Yükleniyor...</span> TL
+            </div>
+        </div>
+    </nav>
+
+    <!-- Ana Konteyner -->
+    <main class="container mx-auto px-4 py-8">
+        
+        <!-- Üst Bilri / Karşılama -->
+        <div class="text-center mb-10">
+            <h1 class="text-4xl font-extrabold mb-2 tracking-tight">Cimri Modu: <span class="text-gala-yellow">Binlerce Oyun</span> Tek Tıkla Önünde!</h1>
+            <p class="text-gray-400 text-lg">Dünyadaki tüm dijital mağazaların oyun kütüphanesi anlık canlı kurla burada.</p>
+        </div>
+
+        <!-- 1. SEKME: DETAYLI ARAMA EKRANI -->
+        <div id="search-section" class="hidden max-w-3xl mx-auto">
+            <div class="flex gap-2 mb-8 shadow-md">
+                <input type="text" id="gameInput" placeholder="Bütün oyunlarda ara: GTA, FIFA, Elden Ring, Stardew Valley..." class="w-full p-4 rounded-l-lg bg-cimbom-card border-2 border-gray-700 focus:outline-none focus:border-gala-yellow text-lg transition">
+                <button onclick="searchGame()" class="bg-gala-yellow hover:bg-yellow-500 text-black font-black px-6 py-4 rounded-r-lg transition flex items-center gap-2 text-lg">
+                    <i class="fa-solid fa-magnifying-glass"></i> Bul
+                </button>
+            </div>
+            <div id="search-results" class="space-y-4">
+                <!-- Arama sonuçları -->
+            </div>
+        </div>
+
+        <!-- 2. SEKME: TÜM FIRSATLAR VE SONSUZ LİSTELEME -->
+        <div id="deals-section" class="block">
+            <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center mb-6 gap-4">
+                <h2 class="text-2xl font-bold flex items-center gap-2"><i class="fa-solid fa-layer-group text-gala-red"></i> Devasa Oyun Kataloğu</h2>
+                
+                <!-- Hızlı Filtreleme Seçeneği -->
+                <select id="priceFilter" onchange="resetAndLoadDeals()" class="bg-cimbom-card border border-gray-700 p-2 rounded-lg text-sm focus:outline-none focus:border-gala-yellow">
+                    <option value="all">Fiyat Sınırı Yok (Hepsi)</option>
+                    <option value="15">15$ Altı Oyunlar (~500 TL)</option>
+                    <option value="5">5$ Altı Oyunlar (~170 TL)</option>
+                </select>
+            </div>
+
+            <div id="deals-results" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Oyunlar buraya akacak -->
+            </div>
+
+            <!-- DAHA FAZLA YÜKLE BUTONU -->
+            <div class="text-center mt-12">
+                <button id="load-more-btn" onclick="loadMoreDeals()" class="bg-cimbom-card hover:bg-gray-800 border-2 border-gala-yellow text-gala-yellow font-bold px-8 py-3 rounded-xl transition inline-flex items-center gap-2 shadow-lg">
+                    <i class="fa-solid fa-plus"></i> Daha Fazla Oyun Göster
+                </button>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="bg-cimbom-card border-t border-gray-800 text-center py-6 mt-12 text-sm text-gray-500">
+        <p>© 2026 GalaGame Sınırsız Veritabanı. Powered by Mexy.</p>
+    </footer>
+
+    <script>
+        let usdToTry = 34.50; 
+        let currentPage = 0; // Hangi sayfada olduğumuzu tutuyoruz
+        const pageSize = 18; // Her seferinde kaç oyun gelsin
+
+        // 1. CANLI DÖVİZ KURU
+        async function fetchExchangeRate() {
+            try {
+                const res = await fetch('https://open.er-api.com/v6/latest/USD');
+                const data = await res.json();
+                if (data && data.rates && data.rates.TRY) {
+                    usdToTry = data.rates.TRY;
+                    document.getElementById('usd-rate').innerText = usdToTry.toFixed(2);
+                }
+            } catch (err) {
+                document.getElementById('usd-rate').innerText = usdToTry.toFixed(2);
+            }
+        }
+
+        // 2. SEKME GEÇİŞLERİ
+        function switchTab(tab) {
+            const searchSec = document.getElementById('search-section');
+            const dealsSec = document.getElementById('deals-section');
+            const btnSearch = document.getElementById('btn-search');
+            const btnDeals = document.getElementById('btn-deals');
+
+            if (tab === 'search') {
+                searchSec.classList.remove('hidden');
+                dealsSec.classList.add('hidden');
+                btnSearch.className = "text-gala-yellow border-b-2 border-gala-yellow pb-1 font-bold transition";
+                btnDeals.className = "text-gray-400 hover:text-white font-bold transition";
+            } else {
+                searchSec.classList.add('hidden');
+                dealsSec.classList.remove('hidden');
+                btnDeals.className = "text-gala-yellow border-b-2 border-gala-yellow pb-1 font-bold transition";
+                btnSearch.className = "text-gray-400 hover:text-white font-bold transition";
+            }
+        }
+
+        // 3. FİLTRE DEĞİŞİNCE SIFIRLAYIP YENİDEN YÜKLEME
+        function resetAndLoadDeals() {
+            currentPage = 0;
+            document.getElementById('deals-results').innerHTML = "";
+            loadMoreDeals();
+        }
+
+        // 4. SAYFALAYARAK (SONSUZ) OYUN ÇEKME FONKSİYONU
+        async function loadMoreDeals() {
+            const container = document.getElementById('deals-results');
+            const btn = document.getElementById('load-more-btn');
+            
+            btn.innerHTML = `<i class="fa-solid fa-spinner animate-spin"></i> Oyunlar Getiriliyor...`;
+            btn.disabled = true;
+
+            const filterVal = document.getElementById('priceFilter').value;
+            let url = `https://www.cheapshark.com/api/1.0/deals?pageNumber=${currentPage}&pageSize=${pageSize}`;
+            
+            if(filterVal !== 'all') {
+                url += `&upperPrice=${filterVal}`;
+            }
+
+            try {
+                const res = await fetch(url);
+                const deals = await res.json();
+
+                if(deals.length === 0) {
+                    btn.innerText = "Gösterilecek Başka Oyun Kalmadı Kanka";
+                    return;
+                }
+
+                deals.forEach(deal => {
+                    const priceUSD = parseFloat(deal.salePrice);
+                    const normalUSD = parseFloat(deal.normalPrice);
+                    const priceTRY = (priceUSD * usdToTry).toFixed(2);
+                    const normalTRY = (normalUSD * usdToTry).toFixed(2);
+                    const savings = Math.round(parseFloat(deal.savings));
+
+                    // Eğer oyunun kapak resmi yoksa kırık durmasın diye yedek görsel atıyoruz
+                    const imgUrl = deal.thumb && deal.thumb.includes('http') ? deal.thumb : 'https://images.unsplash.com/photo-1542751371-adc38448a05e?w=400';
+
+                    container.innerHTML += `
+                        <div class="bg-cimbom-card rounded-xl overflow-hidden border border-gray-800 hover:border-gala-yellow transition duration-300 flex flex-col justify-between shadow-lg group">
+                            <div class="relative bg-black h-40 flex items-center justify-center overflow-hidden">
+                                <img src="${imgUrl}" alt="${deal.title}" class="w-full h-full object-cover group-hover:scale-105 transition duration-300">
+                                ${savings > 0 ? `<span class="absolute top-2 right-2 bg-gala-red text-white text-xs font-black px-2 py-1 rounded-md shadow-md">%${savings} İNDİRİM</span>` : ''}
+                            </div>
+                            <div class="p-4 flex-grow flex flex-col justify-between">
+                                <h3 class="font-bold text-lg mb-4 line-clamp-2 group-hover:text-gala-yellow transition">${deal.title}</h3>
+                                <div>
+                                    <div class="flex items-baseline space-x-2 mb-4">
+                                        <span class="text-2xl font-black text-gala-yellow">${priceTRY} TL</span>
+                                        ${savings > 0 ? `<span class="text-sm line-through text-gray-500">${normalTRY} TL</span>` : ''}
+                                    </div>
+                                    <a href="https://www.cheapshark.com/redirect?dealID=${deal.dealID}" target="_blank" class="block text-center w-full bg-gala-red hover:bg-red-700 text-white font-bold py-2.5 rounded-lg transition text-sm">
+                                        Mağazaya Git <i class="fa-solid fa-chevron-right text-xs ml-1"></i>
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                });
+
+                // Sonraki sayfa için sayacı arttır
+                currentPage++;
+                btn.innerHTML = `<i class="fa-solid fa-plus"></i> Daha Fazla Oyun Göster`;
+                btn.disabled = false;
+
+            } catch (err) {
+                console.error(err);
+                btn.innerHTML = `Hata Oluştu, Tekrar Dene`;
+                btn.disabled = false;
+            }
+        }
+
+        // 5. DETAYLI OYUN ARAMA MANTIĞI
+        async function searchGame() {
+            const query = document.getElementById('gameInput').value;
+            const container = document.getElementById('search-results');
+            if(!query.trim()) return;
+
+            container.innerHTML = `<div class="text-center text-gray-400 py-12"><i class="fa-solid fa-spinner animate-spin text-3xl text-gala-yellow mb-2"></i><br>Kütüphane taranıyor...</div>`;
+
+            try {
+                const res = await fetch(`https://www.cheapshark.com/api/1.0/games?title=${encodeURIComponent(query)}`);
+                const games = await res.json();
+
+                container.innerHTML = "";
+
+                if(games.length === 0) {
+                    container.innerHTML = `<div class="text-center text-gray-500 py-12">Aradığın oyun bulunamadı kanka. Başka bir isim dene.</div>`;
+                    return;
+                }
+
+                // Aramada en alakalı ilk 15 sonucu listele
+                games.slice(0, 15).forEach(game => {
+                    const cheapestUSD = parseFloat(game.cheapest);
+                    const cheapestTRY = (cheapestUSD * usdToTry).toFixed(2);
+                    const imgUrl = game.thumb && game.thumb.includes('http') ? game.thumb : 'https://images.unsplash.com/photo-1542751371-adc38448a05e?w=200';
+
+                    container.innerHTML += `
+                        <div class="bg-cimbom-card p-4 rounded-xl border border-gray-800 flex flex-col sm:flex-row items-center justify-between gap-4 hover:border-gala-red transition shadow-md">
+                            <div class="flex items-center space-x-4 w-full sm:w-auto">
+                                <img src="${imgUrl}" alt="${game.external}" class="w-20 h-20 object-cover rounded-lg bg-gray-900 flex-shrink-0">
+                                <div>
+                                    <h3 class="font-bold text-lg">${game.external}</h3>
+                                    <p class="text-xs text-gray-400 mt-1">Sistem ID: #${game.gameID}</p>
+                                </div>
+                            </div>
+                            <div class="text-center sm:text-right w-full sm:w-auto flex sm:flex-col justify-between sm:justify-center items-center sm:items-end gap-2">
+                                <div>
+                                    <span class="text-xs text-gray-400 block">En Düşük Fiyat:</span>
+                                    <span class="text-xl font-black text-gala-yellow">${cheapestTRY} TL</span>
+                                </div>
+                                <a href="https://www.cheapshark.com/redirect?dealID=${game.cheapestDealID}" target="_blank" class="bg-gala-yellow hover:bg-yellow-500 text-black font-black px-4 py-2 rounded-lg text-sm transition shadow">
+                                    Fiyata Git
+                                </a>
+                            </div>
+                        </div>
+                    `;
+                });
+            } catch (err) {
+                container.innerHTML = `<div class="text-center text-gala-red py-12">Arama sırasında bir sorun çıktı.</div>`;
+            }
+        }
+
+        // Sayfa açılış tetikleyicisi
+        window.onload = async () => {
+            await fetchExchangeRate();
+            loadMoreDeals();
+        };
+    </script>
+</body>
+</html>
